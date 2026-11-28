@@ -1,0 +1,14 @@
+stat,value
+"mean monthly Spearman rank correlation, notebook vs whole-month turnover",0.777
+share of notebook top-decile names also in whole-month top decile,0.483
+share of notebook bottom-decile names also in whole-month bottom decile,0.5
+share of member-months with PX_ADJ / close below 0.99 (a later split or bonus issue),0.295
+share of 2019-12 member rows with PX_ADJ / close off 1 by over 1% (corporate actions after 2019),0.128
+"mean next-month return %, member-months with PX_ADJ / close below 0.99 (later split or bonus issue)",0.998
+"mean next-month return %, member-months with PX_ADJ / close 0.99 to 1.01",0.507
+"mean next-month return %, member-months with PX_ADJ / close above 1.01 (later consolidation)",-0.591
+panel Amihud: log elasticity on abs_ret,0.997
+panel Amihud: log elasticity on vol_last,-0.969
+panel Amihud: log elasticity on vol_sum,-0.024
+panel Amihud: log elasticity on close,0.002
+panel Amihud: log elasticity on adj_ratio,0.001

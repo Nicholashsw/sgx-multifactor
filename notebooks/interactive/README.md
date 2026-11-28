@@ -86,8 +86,10 @@ plotted columns fixed it.
 
 ## Limitations of the notebooks themselves
 
-- `01` builds turnover as traded value over market cap from the panel's `PX_VOLUME`, whose exact definition is not
-  documented; the 65-test grid's turnover code is not in the repository and its result differs (t = -0.72 there,
-  about -3.8 here).
-- The 65-test grid and the committed full-sample tables cannot be rebuilt from this repository; they are shown as committed.
+- `01` builds turnover from the month's traded value in Compustat Security Daily. An earlier version used the
+  panel's `PX_VOLUME` (one day) times `PX_ADJ` (a split-adjusted price that carries later corporate actions), which
+  produced a spurious t = -3.83; `docs/turnover_discrepancy.md` walks from the grid's t = -0.72 to that number one
+  choice at a time (`turnover_discrepancy.py`). The panel's `Amihud` field is a one-day share-volume ratio.
+- The 65-test grid's part A can be rebuilt approximately from its original panel (`turnover_discrepancy.py` with
+  `SGX_GRID_PANEL`); the rest of the grid and the committed full-sample tables are shown as committed.
 - The US rates regime in `03` uses the FRED fed funds file in `DATA_DIR` and appears only with local data.

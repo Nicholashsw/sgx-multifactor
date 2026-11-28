@@ -25,7 +25,8 @@ def test_boundary_is_the_repositorys():
 def test_requests_into_the_holdout_raise(end):
     with pytest.raises(dd.HoldoutError):
         dd.check_end(end)
-    for loader in (dd.load_panel, dd.members_fn, dd.load_market, dd.load_fedfunds):
+    for loader in (dd.load_panel, dd.members_fn, dd.load_market, dd.load_fedfunds, dd.load_daily_volume,
+                   dd.load_grid_panel):
         with pytest.raises(dd.HoldoutError):
             loader(end=end)
 

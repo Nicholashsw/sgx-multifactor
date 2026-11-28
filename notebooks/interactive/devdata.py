@@ -45,7 +45,8 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", Path.home() / "datasets"))
 DERIVED = DATA_DIR / "derived" / "sgx_equities"
 PANEL = DERIVED / "derived_sgx_broad_panel_m_1991_2026.csv"
 INDEX = DATA_DIR / "wrds" / "world_indices" / "wrds_compustat_world_index_constituents_a_1990_2026.csv"
-NEEDED = [PANEL, INDEX, DERIVED / "derived_sgx_daily_rets_d_2000_2026.parquet",
+DAILY = DATA_DIR / "wrds" / "sgx_equities" / "wrds_compustat_sg_secdaily_d_1984_2026.csv"
+NEEDED = [PANEL, INDEX, DAILY, DERIVED / "derived_sgx_daily_rets_d_2000_2026.parquet",
           DERIVED / "derived_sgx_cs_spreads_traded_m_1993_2026.csv",
           DATA_DIR / "wrds" / "sgx_equities" / "wrds_markit_sg_secfinance_d_2002_2026.csv"]
 
@@ -128,10 +129,54 @@ def load_panel(start="1995-01-01", end=DEV_END):
     p = p[p.Date >= pd.Timestamp(start) - pd.offsets.MonthEnd(1)]
     members = members_fn(end)
     p["member"] = [s in (members(d) or ()) for s, d in zip(p.SecID, p.Date)]
-    # traded value over market cap; PX_VOLUME is the panel's monthly volume field (as pit_build.py)
-    p["Turnover"] = p.PX_VOLUME * p.PX_ADJ / (p.MKT_CAP * 1e6)
+    # Turnover: the month's traded value (sum of daily unadjusted close x shares traded, Compustat Security
+    # Daily) over market cap. Not PX_VOLUME x PX_ADJ: PX_VOLUME is the last day's share volume only and
+    # PX_ADJ divides by today's adjustment factor, which carries later splits and bonus issues
+    # (docs/turnover_discrepancy.md).
+    v = load_daily_volume(end)[["SecID", "Date", "dv_sum"]]
+    p = p.merge(v, on=["SecID", "Date"], how="left")
+    p["Turnover"] = p.dv_sum / (p.MKT_CAP * 1e6)
     assert_dev(p.Date, "panel")
     return p.reset_index(drop=True)
+
+
+def load_daily_volume(end=DEV_END):
+    """Monthly volume aggregates from Compustat Security Daily, development rows only (cut at read).
+    vol_sum: shares traded in the month; vol_last: shares traded on the last trading day;
+    dv_mean, dv_sum: mean and sum of daily traded value prccd * cshtrd (unadjusted, SGD);
+    prc_last: last unadjusted close. One row per SecID (gvkey_iid, as the broad panel) and month."""
+    end = check_end(end)
+    cols = ["gvkey", "iid", "datadate", "prccd", "cshtrd"]
+    parts = []
+    for c in pd.read_csv(DAILY, usecols=cols, chunksize=2_000_000, dtype={"gvkey": str, "iid": str},
+                         parse_dates=["datadate"]):
+        parts.append(c[c.datadate <= end])
+    d = pd.concat(parts).sort_values(["gvkey", "iid", "datadate"])
+    d["dv"] = d.prccd * d.cshtrd
+    d["Date"] = d.datadate + pd.offsets.MonthEnd(0)
+    d["SecID"] = d.gvkey.astype(int).astype(str) + "_" + d.iid
+    g = d.groupby(["SecID", "Date"])
+    out = pd.DataFrame({"vol_sum": g.cshtrd.sum(min_count=1), "vol_last": g.cshtrd.last(),
+                        "dv_mean": g.dv.mean(), "dv_sum": g.dv.sum(min_count=1),
+                        "prc_last": g.prccd.last()}).reset_index()
+    assert_dev(out.Date, "daily volume")
+    return out
+
+
+def load_grid_panel(end=DEV_END):
+    """The 65-test grid's own monthly panel (`sgp_panel_monthly.csv`, original project folder, not in
+    DATA_DIR), if SGX_GRID_PANEL points at it; else None. Rows cut at read; the forward return of the
+    last development month (January 2020) is blanked."""
+    end = check_end(end)
+    path = os.environ.get("SGX_GRID_PANEL")
+    if not path or not Path(path).exists():
+        return None
+    g = pd.read_csv(path, usecols=["gvkey", "Date", "InIndex", "MOM_12_1", "MOM_6_1", "BM", "DY", "ROE",
+                                     "LogMktCap", "Turnover", "Amihud", "Fwd_Ret_1M"], parse_dates=["Date"])
+    g = g[g.Date <= end].copy()
+    g.loc[g.Date + pd.offsets.MonthEnd(1) >= START, "Fwd_Ret_1M"] = np.nan
+    assert_dev(g.Date, "grid panel")
+    return g
 
 
 def load_market(end=DEV_END):

@@ -100,9 +100,12 @@ At month-end $t$, for stock $i$ in the point-in-time index list (latest June WRD
 - **Momentum 12-1**: $\\text{MOM}_{i,t} = TRI_{i,t-1} / TRI_{i,t-12} - 1$, the panel's `MOM_12_1`.
   Skipping month $t$ avoids the one-month reversal.
 - **Size**: $-\\ln(\\text{MCAP}_{i,t})$, the panel's `LogMktCap` with the repository's sign (small scores high).
-- **Turnover**: $\\text{PX\\_VOLUME}_{i,t} \\times P_{i,t} / \\text{MCAP}_{i,t}$, traded value over market cap.
-  Built here; the repository's grid has a `single:TURNOVER` test but not its code.
-- **Amihud**: the panel's `Amihud`, $|r| / \\text{volume}$, kept for the correlation table.
+- **Turnover**: $\\sum_{d \\in t} P_{i,d} V_{i,d} / \\text{MCAP}_{i,t}$, the month's traded value (unadjusted close
+  times shares traded, summed over the days of the month, Compustat Security Daily) over market cap.
+  An earlier version used the panel's `PX_VOLUME` times `PX_ADJ`: one day of volume, and a split-adjusted
+  price that knows about later splits. That was look-ahead; see `docs/turnover_discrepancy.md`.
+- **Amihud**: the panel's `Amihud`, kept for the correlation table. It behaves like $|r|$ over the last
+  day's share volume, not Amihud's dollar-volume ratio (same document).
 
 The holding return is the next month's total return, joined on the calendar (a stock with a gap gets
 no return, as `canonical_rerun.py`). A held stock keeps its return even if it leaves the index.
@@ -458,6 +461,7 @@ effective N **{_univ['effective N (cap weights)'].median():.1f}** from **{_univ[
 @app.cell
 def _(dd, mo, panel, sort_returns, surf):
     _g = dd.committed("verified/spec_results_N65.csv").set_index("test")
+    _st = dd.committed("turnover_discrepancy/steps.csv").astype({"step": str}).set_index("step")
     _rd = dd.committed("resmom/comparison_dev.csv").set_index(["signal", "weights"]).loc[("momentum_12_1", "equal")]
     if panel is None:
         _range = "(needs the licensed panel)"
@@ -480,9 +484,10 @@ paragraph shows the same sorts recomputed from the panel."""
         _evidence = f"""Momentum {_mom.mean() * 100:+.2f}% a month
 (NW t = {dd.nw_t(_mom):.2f}); smallness {_sz.mean() * 100:+.2f}% (t = {dd.nw_t(_sz):.2f}); turnover, high minus
 low, {_tu.mean() * 100:+.2f}% (t = {dd.nw_t(_tu):.2f}); {len(_mom)} months, median {_med:.0f} members.
-The turnover number is far stronger than the grid's {_g.loc['single:TURNOVER', 'nw_t']:.2f}: the grid used another
-turnover definition and panel, neither in the repository, so the gap is unexplained. Turnover and Amihud
-have an average rank correlation of {_rho:.2f}, so the two are largely one liquidity dimension."""
+The grid's {_g.loc['single:TURNOVER', 'nw_t']:.2f} is low minus high net of 25 bp, so it is not directly comparable;
+on the same footing the grid's construction gives t = {_st.loc['3', 'nw_t']:.2f}. The earlier t = {_st.loc['7', 'nw_t']:.2f} here came from a turnover
+built with a split-adjusted price that carries later corporate actions (`docs/turnover_discrepancy.md`).
+Turnover and Amihud have an average rank correlation of {_rho:.2f}."""
     mo.md(f"""
 ## 8. What this notebook says (EXPLORATORY)
 
@@ -496,7 +501,7 @@ development grid has decile momentum at {_g.loc['single:MOM_12_1', 'mean_pct_mo'
 {_g.loc['single:MOM_12_1', 'nw_t']:.2f}; size at {_g.loc['single:SIZE', 'mean_pct_mo']:.2f}%, t = {_g.loc['single:SIZE', 'nw_t']:.2f};
 turnover at {_g.loc['single:TURNOVER', 'mean_pct_mo']:.2f}%, t = {_g.loc['single:TURNOVER', 'nw_t']:.2f}
 (`spec_results_N65.csv`, 1995 to 2019). A fair prior: a positive but marginal momentum spread, no size
-premium, a weak negative turnover effect.
+premium, a weak negative turnover effect (the grid's turnover row is low minus high, net of costs).
 
 **3. Changing the assumptions.** Buckets, rebalance interval and weights all move the spread. Across
 the 40 cells of section 4 the gross Sharpe of the selected factor {_range}.
@@ -511,16 +516,15 @@ about 8.7% a month to reach $t = 2$. Longer holding cuts turnover roughly by $1/
 **6. Limitations.** Gross of costs. The residual momentum study's development decile book on the same
 universe made {_rd.gross_ann_pct:.2f}% a year gross and {_rd.net_ann_pct:.2f}% net at
 {_rd.turnover_ann_pct:.0f}% annual one-way turnover and a {_rd.avg_hold_half_spread_bp:.0f} bp half-spread
-(`comparison_dev.csv`). Few names per bucket. `PX_VOLUME`'s exact definition (month total or month-end day)
-is not documented; ranks do not change if it is a constant multiple, but they do if it is a single day.
+(`comparison_dev.csv`). Few names per bucket. The panel's `Amihud` field is a one-day share-volume ratio.
 The sorts here are new code, not a registered test, and the surface was searched.
 
 **7. Update.** Momentum: weak positive gross evidence whose t-statistic depends on the bucket count;
-none of the grid's 65 tests survives BHY. Turnover: a hypothesis worth one pre-registered test, not a finding.
+none of the grid's 65 tests survives BHY. Turnover: no effect once it is measured cleanly. The strong number an
+earlier version showed was leakage, a reminder to look for look-ahead before looking for economics.
 
-**8. Next.** Fix one turnover definition and specification (n, rebalance, weights) in a pre-registration on this
-window, then test it once net of costs; double sort turnover within Amihud terciles to see if anything is
-left beyond illiquidity; find the grid's turnover definition to explain the gap.
+**8. Next.** Rebuild the panel's `Amihud` from daily dollar volume and check whether the composite's liquidity
+leg changes. Any turnover hypothesis would need a written pre-registration before any test on new data.
 """)
     return
 

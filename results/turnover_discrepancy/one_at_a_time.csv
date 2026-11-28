@@ -1,0 +1,6 @@
+step,change,mean_pct_mo,nw_t,months,note
+A,whole-month traded value / mcap (corrected measure),0.076,0.17,288,
+B,whole-month volume x PX_ADJ / mcap (price-adjustment mismatch only),-1.21,-3.03,288,
+C,last-day volume x unadjusted close / mcap (single day only),-0.317,-0.86,288,
+D,last-day volume x PX_ADJ / mcap (both = notebook),-1.441,-3.83,284,
+E,sort on PX_ADJ / unadjusted close alone (the adjustment factor),-1.985,-6.77,300,

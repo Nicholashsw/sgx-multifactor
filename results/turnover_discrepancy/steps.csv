@@ -1,0 +1,10 @@
+step,change,mean_pct_mo,nw_t,months,note
+0,"65-test grid as published (spec_results_N65.csv): long LOW minus short HIGH turnover, net of 25 bp one-way",-0.317,-0.72,289,committed; not recomputed
+1,"grid panel, rebuilt: low minus high, net of 25 bp one-way",-0.313,-0.71,288,formations 1995-01 to 2019-11; one month fewer than the grid
+2,"same, gross of costs",0.067,0.15,288,
+3,"same, gross, HIGH minus LOW (the notebook's direction)",-0.075,-0.17,288,
+IC,grid panel: mean Spearman IC x pred_sign (grid file: 0.0143),0.014,1.34,288,"IC, not a return; the grid's IC column is signed by the predicted sign"
+4,"broad panel + notebook universe and returns, grid definition rebuilt from daily data, formations from 1995-01",-0.074,-0.17,288,
+5,"same, formations from 1994-12 (notebook window)",-0.074,-0.17,288,
+6,numerator: last trading day's share volume x unadjusted close,-0.317,-0.86,288,
+7,price: split-adjusted PX_ADJ on unadjusted volume = notebook 01's Turnover before the fix,-1.441,-3.83,284,"notebook 01 showed -1.44, t -3.83"
