@@ -1,0 +1,66 @@
+lesson,key,value,source
+1,"members per month, median",186.0,devdata.load_panel
+1,"members per month, min",97.0,devdata.load_panel
+1,"members per month, max",289.0,devdata.load_panel
+1,"names per decile, min",9.0,devdata.load_panel
+1,"names per decile, max",28.0,devdata.load_panel
+1,"momentum top minus bottom, 3 buckets, %/mo",0.5,"devdata.load_panel, gross, EW"
+1,"momentum top minus bottom, 3 buckets, NW t",1.35,"devdata.load_panel, gross, EW"
+1,"momentum top minus bottom, 5 buckets, %/mo",0.81,"devdata.load_panel, gross, EW"
+1,"momentum top minus bottom, 5 buckets, NW t",1.74,"devdata.load_panel, gross, EW"
+1,"momentum top minus bottom, 10 buckets, %/mo",1.29,"devdata.load_panel, gross, EW"
+1,"momentum top minus bottom, 10 buckets, NW t",2.25,"devdata.load_panel, gross, EW"
+1,"grid decile momentum, net of 25 bp, NW t",1.76,spec_results_N65.csv
+2,"broad L/S alpha t, survivor-only",1.01,canonical_table2.csv
+2,"broad L/S alpha t, point-in-time",3.82,canonical_table2.csv
+2,"broad L/S alpha %/mo, survivor-only",0.46,canonical_table2.csv
+2,"broad L/S alpha %/mo, point-in-time",1.32,canonical_table2.csv
+2,"blue-chip long Sharpe, survivor-only",1.002,survivorship_summary_final.csv
+2,"blue-chip long Sharpe, PIT quarterly",0.447,survivorship_summary_final.csv
+2,"delisting bias pp/yr, baseline",-0.89,code10/code10_sensitivity.csv
+2,"delisting bias pp/yr, bracket after adjudication, low",-0.88,code10/code10_sensitivity.csv
+2,"delisting bias pp/yr, bracket after adjudication, high",-0.5,code10/code10_sensitivity.csv
+2,code-10 exits matched to a completed SDC takeout,61.0,code10/code10_category_counts.csv
+2,code-10 exits in the worksheet,115.0,code10/code10_category_counts.csv
+3,"waterfall 1. Gross signal, %/mo",1.661,waterfall_schemes_traded_days.csv
+3,"waterfall 1. Gross signal, t",5.13,waterfall_schemes_traded_days.csv
+3,"waterfall 2. + spreads on traded names, %/mo",0.92,waterfall_schemes_traded_days.csv
+3,"waterfall 2. + spreads on traded names, t",2.74,waterfall_schemes_traded_days.csv
+3,"waterfall 3. + Markit borrow availability screen, %/mo",0.611,waterfall_schemes_traded_days.csv
+3,"waterfall 3. + Markit borrow availability screen, t",1.81,waterfall_schemes_traded_days.csv
+3,"waterfall 4. + Markit borrow fee, %/mo",0.366,waterfall_schemes_traded_days.csv
+3,"waterfall 4. + Markit borrow fee, t",1.08,waterfall_schemes_traded_days.csv
+3,one-way turnover per leg per month,0.309,waterfall_schemes_traded_days.csv
+3,spread cost %/mo (gross minus stage 2),0.741,waterfall_schemes_traded_days.csv
+3,availability cost %/mo (stage 2 minus 3),0.309,waterfall_schemes_traded_days.csv
+3,fee cost %/mo (stage 3 minus 4),0.245,waterfall_schemes_traded_days.csv
+3,spread share of total cost,0.572,waterfall_schemes_traded_days.csv
+3,"implied average half-spread on names traded, bp = spread cost / (4 x turnover)",60.0,waterfall_schemes_traded_days.csv
+3,"break-even half-spread, bp = gross / (4 x turnover)",134.4,waterfall_schemes_traded_days.csv
+4,long-only gross %/mo,0.404,waterfall_schemes_traded_days.csv
+4,long-only gross t,1.64,waterfall_schemes_traded_days.csv
+4,long-only after spreads %/mo,0.091,waterfall_schemes_traded_days.csv
+4,long-only after spreads t,0.36,waterfall_schemes_traded_days.csv
+4,"long-short gross minus long-only gross, %/mo",1.257,waterfall_schemes_traded_days.csv
+5,grid tests,65.0,spec_results_N65.csv
+5,grid tests with |t| > 1.96,24.0,spec_results_N65.csv
+5,grid tests with |t| > 3.0,1.0,spec_results_N65.csv
+5,grid largest |t|,3.675,spec_results_N65.csv
+5,grid tests passing BHY at 5%,0.0,spec_results_N65.csv
+5,grid smallest BHY-adjusted p,0.074,spec_results_N65.csv
+5,grid largest deflated-Sharpe probability,0.84,spec_results_N65.csv
+5,"Bonferroni bar, 65 tests",3.36,scipy
+5,expected largest |t| of 65 independent null tests,2.6,scipy
+5,registered tests across the repository's result files,605.0,as notebook 02 section 3
+5,"Bonferroni bar, all registered tests",3.94,scipy
+6,"schemes where residual beats plain, development",3.0,resmom/comparison_dev.csv
+6,"plain momentum equal-weight net Sharpe, development",-0.04,resmom/comparison_dev.csv
+6,"schemes where residual beats plain, hold-out",0.0,resmom/comparison_final.csv
+6,"plain momentum equal-weight net Sharpe, hold-out",0.85,resmom/comparison_final.csv
+7,"turnover step 0, NW t",-0.72,turnover_discrepancy/steps.csv
+7,"turnover step 3, NW t",-0.17,turnover_discrepancy/steps.csv
+7,"turnover step 6, NW t",-0.86,turnover_discrepancy/steps.csv
+7,"turnover step 7, NW t",-3.83,turnover_discrepancy/steps.csv
+7,"turnover measure A, NW t",0.17,turnover_discrepancy/one_at_a_time.csv
+7,"turnover measure B, NW t",-3.03,turnover_discrepancy/one_at_a_time.csv
+7,"turnover measure E, NW t",-6.77,turnover_discrepancy/one_at_a_time.csv
