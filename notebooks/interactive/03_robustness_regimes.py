@@ -129,7 +129,7 @@ def _(dd, np, pd):
 
     def by_period(x):
         return pd.DataFrame({k: describe(x[a:b]) for k, (a, b) in PERIODS.items()}).T
-    return by_period, describe
+    return PERIODS, by_period, describe
 
 
 @app.cell
@@ -140,16 +140,24 @@ def _(mo):
 
 
 @app.cell
-def _(alt, by_period, describe, mo, pd, series, series_ui, split_ui):
+def _(PERIODS, alt, by_period, describe, mo, pd, series, series_ui, split_ui):
     _x = series[series_ui.value]
     _p = by_period(_x).reset_index(names="period")
     _p["lo"] = _p["mean % / mo"] - 2 * _p["mean % / mo"] / _p["NW t"].where(_p["NW t"].abs() > 1e-9)
     _p["hi"] = _p["mean % / mo"] + 2 * _p["mean % / mo"] / _p["NW t"].where(_p["NW t"].abs() > 1e-9)
-    _base = alt.Chart(_p).encode(x=alt.X("period:N", sort=None, title=None, axis=alt.Axis(labelAngle=0)))
-    _c = (_base.mark_bar(color="#4C78A8").encode(y=alt.Y("mean % / mo:Q", title="mean return, % a month"))
-          + _base.mark_rule().encode(y="lo:Q", y2="hi:Q")).properties(
-        width=380, height=240, title="Sub-period means, ±2 Newey-West SE")
     _y = split_ui.value
+    _g = pd.DataFrame({"Date": _x.dropna().index, "growth": (1 + _x.dropna()).cumprod().values})
+    _bands = pd.DataFrame([{"period": k, "start": pd.Timestamp(v[0]), "end": pd.Timestamp(v[1])} for k, v in PERIODS.items()])
+    _bands["shade"] = range(len(_bands))
+    _rect = alt.Chart(_bands).mark_rect(opacity=0.12).encode(
+        x="start:T", x2="end:T", color=alt.Color("shade:O", scale=alt.Scale(range=["#999", "#fff"]), legend=None))
+    _lbl = alt.Chart(_bands).mark_text(dy=-120, fontSize=10).encode(
+        x=alt.X("mid:T"), text="period:N").transform_calculate(mid="(datum.start + datum.end) / 2")
+    _ln = alt.Chart(_g).mark_line(color="#E45756").encode(
+        x=alt.X("Date:T", title=None), y=alt.Y("growth:Q", scale=alt.Scale(type="log"), title="growth of 1 (log)"))
+    _split = alt.Chart(pd.DataFrame({"Date": [pd.Timestamp(f"{_y}-01-01")]})).mark_rule(strokeDash=[4, 3]).encode(x="Date:T")
+    _c2 = (_rect + _ln + _split + _lbl).properties(width=520, height=260,
+                                                  title="Growth of 1, sub-periods shaded, dashed line = split year")
     _ab = pd.DataFrame({f"before {_y}": describe(_x[:f"{int(_y) - 1}-12-31"]),
                         f"{_y} on": describe(_x[f"{_y}-01-01":])}).T
     mo.vstack([
@@ -160,7 +168,10 @@ The question is whether one stretch of years carries the result. A mean with a N
 come from one strong window. The split year is itself a choice: moving it and keeping the split that looks best
 is one more forking path."""),
         mo.hstack([series_ui, split_ui], wrap=True),
-        _c,
+        _c2,
+        mo.md(f"What to look for: whether the line climbs in every shaded block or makes its result in one. Worst block: "
+              f"**{_p.loc[_p['mean % / mo'].idxmin(), 'period']}** at {_p['mean % / mo'].min():+.2f}% a month; best: "
+              f"**{_p.loc[_p['mean % / mo'].idxmax(), 'period']}** at {_p['mean % / mo'].max():+.2f}%."),
         mo.ui.table(_p.drop(columns=["lo", "hi"]).round(2), selection=None),
         mo.md(f"**Split at {_y}:**"),
         mo.ui.table(_ab.round(2).reset_index(names="sample"), selection=None),
@@ -231,10 +242,14 @@ def _(alt, describe, market_label, mo, pd, regimes, series, series_ui):
         for _v in sorted(_lab.dropna().unique()):
             _rows.append({"regime": _col, "state": _v, **describe(_x[_lab == _v])})
     _t = pd.DataFrame(_rows)
-    _c = alt.Chart(_t).mark_bar().encode(
+    _t["label"] = _t.months.astype(int).astype(str) + " mo, t " + _t["NW t"].round(1).astype(str)
+    _bar = alt.Chart().mark_bar().encode(
         y=alt.Y("state:N", title=None), x=alt.X("mean % / mo:Q", title="mean return, % a month"),
-        color=alt.Color("regime:N", legend=None), row=alt.Row("regime:N", title=None, header=alt.Header(labelAngle=0, labelAlign="left"))
-    ).properties(width=360, height=70).resolve_scale(y="independent")
+        color=alt.Color("regime:N", legend=None))
+    _txt = alt.Chart().mark_text(align="left", dx=4, fontSize=10, color="#333").transform_calculate(
+        lx="max(datum['mean % / mo'], 0)").encode(y="state:N", x="lx:Q", text="label:N")
+    _c = alt.layer(_bar, _txt, data=_t).properties(width=360, height=70).facet(
+        row=alt.Row("regime:N", title=None, header=alt.Header(labelAngle=0, labelAlign="left"))).resolve_scale(y="independent")
     mo.vstack([
         mo.md(f"""
 ## 3. Market regimes (EXPLORATORY)
@@ -244,9 +259,9 @@ volatility is its trailing 12-month standard deviation against the expanding med
 threshold); US rates (with licensed data present only, from the local FRED fed funds file) rise or fall if the
 12-month change exceeds 0.25 points. Market: {market_label}."""),
         _c,
-        mo.ui.table(_t.round(2), selection=None),
+        mo.ui.table(_t.drop(columns="label").round(2), selection=None),
         mo.md("""
-Few months sit in some states (see the months column). A difference between two states needs its own t-test, and
+Labels: months in the state and the Newey-West t of its mean. Few months sit in some states (see the months column). A difference between two states needs its own t-test, and
 three regime variables with two or three states each are several more tries on the same series."""),
     ])
     return
@@ -261,10 +276,10 @@ def _(dd, mo, pd):
         _r = {"weights": _sch}
         for _lab, _t in (("development", dev), ("hold-out", hold)):
             _p, _q = _t.loc[("momentum_12_1", _sch), "net_sharpe"], _t.loc[("residual_momentum", _sch), "net_sharpe"]
-            _r[f"{_lab}: plain"], _r[f"{_lab}: residual"], _r[f"{_lab}: residual better"] = _p, _q, bool(_q > _p)
+            _r[f"{_lab}: plain"], _r[f"{_lab}: residual"], _r[f"{_lab}: residual wins"] = _p, _q, "yes" if _q > _p else "no"
         _rows.append(_r)
     confirm = pd.DataFrame(_rows)
-    _dev_wins, _hold_wins = int(confirm["development: residual better"].sum()), int(confirm["hold-out: residual better"].sum())
+    _dev_wins, _hold_wins = int((confirm["development: residual wins"] == "yes").sum()), int((confirm["hold-out: residual wins"] == "yes").sum())
     # the pre-registered rule: residual beats plain in at least 2 of 3 schemes, in development and in the hold-out
     passes = _dev_wins >= 2 and _hold_wins >= 2
     assert (_dev_wins, _hold_wins, passes) == (3, 0, False)  # as recorded in results/resmom/PREREG.md
@@ -281,7 +296,8 @@ hold-out (holding months 2020-01 to 2026-06). The hold-out was run once with `--
 **This hold-out is spent.** Any further slicing of 2020 to 2026 (by year, by regime, by weighting, by leg) is
 post hoc and cannot support a new claim. This notebook deliberately has no controls here and loads no hold-out rows."""),
             kind="danger"),
-        mo.ui.table(confirm, selection=None),
+        mo.md("Net Sharpe ratios. Plain = 12-1 momentum; residual = residual momentum."),
+        mo.ui.table(confirm.rename(columns=lambda c: c.replace("development", "dev")), selection=None),
         mo.md(f"""
 Development: residual beats plain in **{_dev_wins} of 3**. Hold-out: **{_hold_wins} of 3**. Pre-registered verdict:
 **{"passes" if passes else "fails"}**, as recorded. The hold-out also shows plain momentum's net Sharpe at

@@ -59,7 +59,7 @@ Returns are gross of costs (costs are notebook 02).
 @app.cell
 def _(HAVE, dd, mo):
     FACTORS = {"MOM_12_1": "Momentum 12-1", "SIZE": "Smallness (minus log market cap)",
-               "Turnover": "Turnover (traded value / market cap)", "Amihud": "Amihud illiquidity"}
+               "Turnover": "Turnover (traded value / market cap)", "Amihud": "Amihud (panel field, |r| / last-day volume)"}
     panel = None
     if HAVE:
         panel = dd.load_panel()
@@ -69,24 +69,6 @@ def _(HAVE, dd, mo):
         "Licensed panels not found (set `DATA_DIR`). Sections 2 to 7 need the monthly Compustat panel and are "
         "left blank; the committed development grid below and the summary at the end still show."), kind="warn")
     return FACTORS, panel
-
-
-@app.cell
-def _(dd, mo):
-    _g = dd.committed("verified/spec_results_N65.csv")
-    _single = _g[_g.test.str.startswith("single:") | _g.test.str.startswith("C|")]
-    mo.vstack([
-        mo.md("""
-## Committed evidence (development grid, 1995-01 to 2019-12)
-
-The repository's 65-test grid (`spec_results_N65.csv`) has the single-factor decile long-shorts and
-a momentum-within-size-and-turnover double sort (part C). This table is shown in both data modes.
-The grid's construction code is not in the repository, so the sorts below are not expected to match
-it exactly."""),
-        mo.ui.table(_single[["test", "mean_IC", "IC_t", "mean_pct_mo", "nw_t", "sharpe", "turnover", "n"]]
-                    .round(3).reset_index(drop=True), selection=None, page_size=15),
-    ])
-    return
 
 
 @app.cell
@@ -218,7 +200,7 @@ def _(alt, bucket_n, bucket_r, factor_ui, hold_ui, ls, ls_stats, ls_turn, mo, n_
     _se = bucket_r.std() / np.sqrt(bucket_r.count()) * 100
     _df = pd.DataFrame({"bucket": _m.index.astype(str), "mean": _m.values, "lo": (_m - 2 * _se).values,
                         "hi": (_m + 2 * _se).values, "names": bucket_n.median().reindex(_m.index).values})
-    _base = alt.Chart(_df).encode(x=alt.X("bucket:O", title=f"bucket (1 = lowest {factor_ui.selected_key})"))
+    _base = alt.Chart(_df).encode(x=alt.X("bucket:O", sort=[str(i) for i in range(1, n_ui.value + 1)], title=f"bucket (1 = lowest {factor_ui.selected_key})"))
     _bars = _base.mark_bar(color="#4C78A8").encode(y=alt.Y("mean:Q", title="mean next-month return, %"))
     _err = _base.mark_rule(color="#333").encode(y="lo:Q", y2="hi:Q")
     _lab = _base.mark_text(dy=-8, fontSize=11).encode(y="hi:Q", text=alt.Text("names:Q", format=".0f"))
@@ -232,6 +214,9 @@ def _(alt, bucket_n, bucket_r, factor_ui, hold_ui, ls, ls_stats, ls_turn, mo, n_
         mo.hstack([factor_ui, n_ui, hold_ui, weight_ui], wrap=True),
         alt.hconcat(_left, _right),
         mo.md(f"""
+What to look for: a factor that sorts returns makes the bars climb (or fall) steadily from bucket 1 to
+bucket {n_ui.value}. The whiskers are ±2 standard errors; most overlap, so no single bucket can be read on its own.
+
 Top minus bottom: **{ls_stats['mean_pct_mo']:+.2f}% a month** (Newey-West t = {ls_stats['nw_t']:.2f}, 6 lags),
 Sharpe {ls_stats['sharpe']:.2f}, max drawdown {ls_stats['max_dd_pct']:.0f}%, {ls_stats['months']} months.
 One-way turnover of the two end buckets: {ls_turn:.0%} per rebalance, about
@@ -459,6 +444,27 @@ effective N **{_univ['effective N (cap weights)'].median():.1f}** from **{_univ[
 
 
 @app.cell
+def _(dd, mo):
+    _g = dd.committed("verified/spec_results_N65.csv")
+    _a = _g[_g.test.str.startswith("single:")].copy()
+    _name = _a.test.str.replace("single:", "")
+    _a["long minus short"] = [f"high {n} minus low" if s > 0 else f"low {n} minus high" for n, s in zip(_name, _a.pred_sign)]
+    _compact = _a.rename(columns={"mean_pct_mo": "%/mo, net of 25 bp", "nw_t": "NW t", "n": "months"})[
+        ["long minus short", "%/mo, net of 25 bp", "NW t", "months"]].round(2).reset_index(drop=True)
+    _note = mo.md("""Each row is a decile long-short on the point-in-time index list, equal weight, rebalanced monthly,
+**net of 25 bp one-way** and **signed by the pre-registered direction** (so SIZE is small minus big). Rebuilt
+from the grid's own panel in `docs/turnover_discrepancy.md`. The sorts above are gross and high minus low, so
+compare signs with care.""")
+    mo.vstack([
+        mo.md("""## Committed evidence: the 65-test grid's single-factor rows
+
+Shown in both data modes (`spec_results_N65.csv`, development). Read the first column before the numbers."""),
+        mo.ui.table(_compact, selection=None, page_size=10), _note,
+    ])
+    return
+
+
+@app.cell
 def _(dd, mo, panel, sort_returns, surf):
     _g = dd.committed("verified/spec_results_N65.csv").set_index("test")
     _st = dd.committed("turnover_discrepancy/steps.csv").astype({"step": str}).set_index("step")
@@ -500,7 +506,7 @@ so high turnover would predict lower returns.
 development grid has decile momentum at {_g.loc['single:MOM_12_1', 'mean_pct_mo']:.2f}% a month, t =
 {_g.loc['single:MOM_12_1', 'nw_t']:.2f}; size at {_g.loc['single:SIZE', 'mean_pct_mo']:.2f}%, t = {_g.loc['single:SIZE', 'nw_t']:.2f};
 turnover at {_g.loc['single:TURNOVER', 'mean_pct_mo']:.2f}%, t = {_g.loc['single:TURNOVER', 'nw_t']:.2f}
-(`spec_results_N65.csv`, 1995 to 2019). A fair prior: a positive but marginal momentum spread, no size
+(`spec_results_N65.csv`, 1995 to 2019, net of 25 bp one-way and signed by the predicted direction). A fair prior: a positive but marginal momentum spread, no size
 premium, a weak negative turnover effect (the grid's turnover row is low minus high, net of costs).
 
 **3. Changing the assumptions.** Buckets, rebalance interval and weights all move the spread. Across

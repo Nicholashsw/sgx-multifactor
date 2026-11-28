@@ -78,7 +78,23 @@ Static exports (with data, code hidden) are in `html/`. Screenshots are in `docs
 | Specification surface (01, 40 cells of buckets x rebalance) | wigglystuff `HeatmapSelect`; Altair heatmap with `selection_point` via `mo.ui.altair_chart` | Altair | `HeatmapSelect` is built for dense parameter grids: on 8 x 5 cells it showed no values, its y axis ran 0 to 4 instead of the rebalance months, and the row order was flipped. The Altair grid prints each Sharpe in its cell, labels both axes in real units, and a click still drives the comparison chart. |
 | Trade-off explorer (02, 48 composite variants) | wigglystuff `ParallelCoordinates` (HiPlot); plotly `Parcoords`; Altair scatter (Sharpe vs turnover) brushed into a t-statistic histogram | Altair | Both parallel-coordinate views had five two-level categorical axes, so 48 lines crossed into a band with no readable pattern; HiPlot also added a `uid` axis and reordered axes. The scatter shows the trade-off directly (long-short books trade about twice as much for a similar gross Sharpe) and the histogram puts the brushed variants against t = 1.96 and 3.0. |
 | Cost sensitivity (02) | Recomputing each book at every slider step; computing at m = 0 and m = 1 and interpolating | Interpolation | Spread cost is linear in the multiplier, so two runs per book give every m exactly; a direct run at m = 0.5 is asserted against it. Recomputing HRP books took about 6 s each per step. |
-| Rolling Sharpe, sub-periods, regimes (03) | `mo.ui.slider` and dropdowns with Altair | Kept | A dropdown for the split year (a slider printed "2,008"). A grey band at the 95% noise level makes "inside the band is noise" visible. |
+| Rolling Sharpe, regimes (03) | `mo.ui.slider` and dropdowns with Altair | Kept | A dropdown for the split year (a slider printed "2,008"). A grey band at the 95% noise level makes "inside the band is noise" visible. |
+| Grid table at the top of 01 (8 columns, 14 rows) | collapsed `mo.accordion`; a 4-column table whose first column says the direction in words ("low TURNOVER minus high") | 4-column table, moved below the sorts | The accordion hid the one thing a reader must see: the grid's rows are signed by the predicted direction and net of 25 bp. Misreading that sign started the turnover confusion. Moving it down puts definitions and the universe chart first. |
+| Cost sweep (02), six books | one chart with colour = signal and dash = weighting; two panels (plain, residual) with colour = weighting | Two panels | In one chart six crossing lines with three dash styles were hard to match to the legend and the in-chart note overlapped the lines. The panels show the point at a glance: residual momentum crosses zero later than plain in every weighting. The break-even column was cut off the table; it is now the second column. |
+| Sub-periods (03) | bar chart of sub-period means with ±2 NW SE; growth-of-1 line with shaded sub-periods and the split year as a dashed rule | Growth line | The bar chart was dominated by the 2008-2009 bar (-6.29% a month, NW t -1.70, so an SE near 3.7%) and squeezed the other three to slivers. The growth line shows where the money was lost (2009) and moves the split rule with the dropdown. The table keeps the numbers. |
+| Regime bars (03) | bars only; bars with "months, t" labels | Labelled bars | Without labels a 36-month state looked as solid as a 148-month one. |
+
+Live review (2026-11-29, `marimo run` in headless Chromium, controls moved, brushes dragged): what a first-time
+reader would trip on, and what changed.
+
+- 01: a 14-row table before any picture; the grid's sign convention unexplained; the bucket axis read 1, 10, 2, 3 at
+  n = 10 (string sort, now numeric); "Amihud illiquidity" labelled a field that is a one-day share-volume ratio; the
+  "what to notice" line was missing under the sort chart.
+- 02: the cost chart never appeared in `marimo run` because `ta` was missing from the environment (run mode hides
+  the error; the README install line already lists `ta`); the section-2 text called the grid "gross" when it is net
+  of 25 bp; the committed table was shown twice (now folded when the live table reproduces it).
+- 03: the sub-period bar chart (above); the confirmatory table's last column was cut off (shorter names).
+- Every slider, dropdown, switch and the 02 brush were moved live and changed their charts.
 
 A marimo quirk found on the way: an Altair chart with a selection, wrapped in `mo.ui.altair_chart`, rendered an empty
 scatter when the data frame still carried all-NaN and boolean columns that the chart did not use. Passing only the

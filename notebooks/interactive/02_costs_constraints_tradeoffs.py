@@ -44,13 +44,11 @@ def _(HAVE, dd, mo):
     mo.md(f"""
 # Costs, constraints and trade-offs
 
-Section labels:
+**Question: how much of a gross factor return survives SGX trading costs?**
 
-- **EXPLORATORY**: development data only (holding months to 2019-12), may be varied freely, generates hypotheses.
-- **COMMITTED, DISPLAY ONLY**: an existing aggregate from `results/verified/` computed on the full 2003 to 2026
-  sample of the frozen strategy (`STRATEGY_FREEZE.md`). Shown as published; nothing here is tuned against it.
-
-No hold-out file is read. The A3-cost hold-out (`a3_holdout.csv`) is queued and not run; `devdata.committed`
+Labels: **EXPLORATORY** = development data only (holding months to 2019-12), may be varied.
+**COMMITTED, DISPLAY ONLY** = a published full-sample (2003 to 2026) aggregate of the frozen strategy
+(`STRATEGY_FREEZE.md`), shown as is and not tuned. No hold-out file is read. The A3-cost hold-out (`a3_holdout.csv`) is queued and not run; `devdata.committed`
 refuses it and the other hold-out files. The hold-out starts {dd.START.date()}.
 
 Data mode: **{"local licensed panels (DATA_DIR)" if HAVE else "no licensed data: committed aggregates only"}**.
@@ -73,9 +71,9 @@ plain momentum, equal weight): annual one-way turnover 450% means $\\tau \\appro
 half-spread is about 60 bp. Spread cost $\\approx 2 \\times 2 \\times 0.375 \\times 0.60\\% = 0.90\\%$ a month,
 about 10.8% a year, against 9.06% a year gross. The book loses money before the borrow fee.
 
-The slider multiplies every Corwin-Schultz half-spread by $m$ (fees unchanged) and recomputes the books with the
-repository's own engine (`code/resmom_compare.py`, `book()`), on development data only. Spread cost is linear in
-$m$, so each book is computed at $m=0$ and $m=1$ and interpolated; a direct run at $m=0.5$ checks this.
+**Move the slider:** it multiplies every Corwin-Schultz half-spread by $m$ (fees unchanged). Predict first: at what
+$m$ does plain momentum stop paying? (Books from `code/resmom_compare.py`, computed at $m=0$ and $m=1$ and
+interpolated, since spread cost is linear in $m$; a direct run at $m=0.5$ checks this.)
 """)
     return
 
@@ -148,17 +146,20 @@ def _(books, dd, fee_ui, m_ui, np, pd, rc):
 @app.cell
 def _(alt, cost_curve, cost_table, fee_ui, m_ui, mo):
     mo.stop(cost_table is None)
-    _line = alt.Chart(cost_curve).mark_line().encode(
-        x=alt.X("m:Q", title="half-spread multiplier m (1 = Corwin-Schultz estimate)"),
-        y=alt.Y("sharpe:Q", title="net Sharpe (development)"),
-        color=alt.Color("book:N", title=None))
-    _rule = alt.Chart({"values": [{"m": m_ui.value}]}).mark_rule(strokeDash=[4, 3]).encode(x="m:Q")
-    _zero = alt.Chart({"values": [{"y": 0}]}).mark_rule(color="gray").encode(y="y:Q")
+    _cc = cost_curve.assign(signal=cost_curve.book.str.split(" / ").str[0], weights=cost_curve.book.str.split(" / ").str[1])
+    _x = alt.X("m:Q", title="half-spread multiplier m (1 = Corwin-Schultz estimate)")
+    _y = alt.Y("sharpe:Q", title="net Sharpe, development")
+    _chart_b = alt.layer(alt.Chart().mark_line().encode(x=_x, y=_y, color=alt.Color("weights:N", title="weights")),
+                         alt.Chart().mark_rule(color="gray").encode(y=alt.datum(0)),
+                         alt.Chart().mark_rule(strokeDash=[4, 3]).encode(x=alt.datum(m_ui.value)),
+                         data=_cc).properties(width=300, height=240).facet(column=alt.Column("signal:N", title=None))
+    _tab = cost_table[["book", "break-even m", "net Sharpe", "net % / yr", "gross % / yr", "turnover % / yr", "net max DD %"]]
     mo.vstack([
         mo.hstack([m_ui, fee_ui]),
-        (_line + _rule + _zero).properties(width=560, height=280,
-                                           title="Net Sharpe against the spread assumption, six development books"),
-        mo.ui.table(cost_table.round(2), selection=None),
+        _chart_b,
+        mo.md("Where a line crosses the grey zero line is that book's break-even $m$. The dashed line is the slider. "
+              "Residual momentum crosses later than plain momentum in every weighting: it survives larger spreads."),
+        mo.ui.table(_tab.round(2), selection=None),
         mo.md(f"""
 Annual returns are compounded, as in `code/resmom_compare.py`, so at $m = 1$ with the fee this table equals
 `comparison_dev.csv`. Break-even $m$: the spread multiplier at which the arithmetic mean net return is zero
@@ -170,14 +171,12 @@ Annual returns are compounded, as in `code/resmom_compare.py`, so at $m = 1$ wit
 
 
 @app.cell
-def _(dd, mo):
+def _(HAVE, dd, mo):
     _dev = dd.committed("resmom/comparison_dev.csv")
-    mo.vstack([
-        mo.md("""
-### The committed development table (`results/resmom/comparison_dev.csv`, holding months 2003-01 to 2019-12)
-Shown in both data modes."""),
-        mo.ui.table(_dev.drop(columns=["first", "last"]), selection=None),
-    ])
+    _t = mo.ui.table(_dev.drop(columns=["first", "last"]), selection=None)
+    _title = "The committed development table (`results/resmom/comparison_dev.csv`, holding months 2003-01 to 2019-12)"
+    # with data the live table above reproduces it, so it is folded away; without data it is the evidence
+    mo.accordion({_title: _t}) if HAVE else mo.vstack([mo.md(f"### {_title}"), _t])
     return
 
 
@@ -192,7 +191,7 @@ def _(alt, dd, mo):
     _brush = alt.selection_interval(name="brush")
     _sc = alt.Chart(_g).mark_circle(size=80, opacity=0.85).encode(
         x=alt.X("turnover:Q", title="one-way turnover per month"),
-        y=alt.Y("sharpe:Q", title="gross Sharpe"),
+        y=alt.Y("sharpe:Q", title="Sharpe after a flat 25 bp"),
         color=alt.condition(_brush, alt.Color("book:N", title=None), alt.value("lightgray")),
         tooltip=["test", "universe", alt.Tooltip("sharpe:Q", format=".2f"), alt.Tooltip("nw_t:Q", format=".2f"),
                  alt.Tooltip("turnover:Q", format=".2f"), alt.Tooltip("deflated_SR_prob:Q", format=".2f")],
@@ -207,8 +206,9 @@ def _(alt, dd, mo):
         mo.md("""
 ## 2. Trade-offs across existing configurations (EXPLORATORY, committed development grid)
 
-The repository's 65-test grid (`spec_results_N65.csv`, development 1995-01 to 2019-12, gross) includes 48
-composite variants: universe (index or liquid) x raw or sector-neutral ranking x three ways to combine factors x
+The repository's 65-test grid (`spec_results_N65.csv`, development 1995-01 to 2019-12) includes 48
+composite variants. Its returns are after a flat 25 bp one-way cost on realised turnover (pre-registration section 6;
+confirmed for the single-factor rows in `docs/turnover_discrepancy.md`), not after SGX's measured spreads. The variants: universe (index or liquid) x raw or sector-neutral ranking x three ways to combine factors x
 equal or cap weights x long-short or long-only. Brush the scatter to see the t-statistics of a region. Dashed
 lines: t = 1.96 and t = 3.0 (the Harvey, Liu and Zhu 2016 hurdle for a new factor)."""),
         grid_chart,
@@ -223,8 +223,9 @@ def _(g65, mo):
     mo.md(f"""
 Long-short variants: median Sharpe {_ls.sharpe.median():.2f} at median turnover {_ls.turnover.median():.2f} a month.
 Long-only: median Sharpe {_lo.sharpe.median():.2f} at turnover {_lo.turnover.median():.2f}. The long-short books
-trade about {_ls.turnover.median() / _lo.turnover.median():.1f} times as much for a similar gross Sharpe, so after costs
-the long-only books keep more. Highest deflated-Sharpe probability in the grid: {g65.deflated_SR_prob.max():.2f}
+trade about {_ls.turnover.median() / _lo.turnover.median():.1f} times as much. Both already pay a flat 25 bp one-way;
+SGX half-spreads are larger than that for most names (section 1), and every extra basis point costs the long-short
+books about twice as much, so at realistic spreads the long-only books keep more. Highest deflated-Sharpe probability in the grid: {g65.deflated_SR_prob.max():.2f}
 (the usual bar is 0.95).
 """)
     return
