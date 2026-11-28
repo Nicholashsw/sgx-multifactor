@@ -7,6 +7,9 @@ institutional size.
 
 Nicholas Hong, NTU EEE, supervised by Prof. Patricia Wong.
 
+New here? [START_HERE.md](START_HERE.md) gives the answer in three lines and a short path through the repository;
+[docs/curriculum.md](docs/curriculum.md) is a set of lessons with exercises tied to the interactive notebooks.
+
 Every headline number below traces to an executed notebook cell or result file on real vendor
 data, listed row by row in [VERIFICATION_LEDGER.md](VERIFICATION_LEDGER.md). Numbers from earlier
 drafts that could not be traced to executed evidence were removed and are listed in
