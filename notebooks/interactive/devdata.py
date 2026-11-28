@@ -147,18 +147,26 @@ def load_daily_volume(end=DEV_END):
     prc_last: last unadjusted close. One row per SecID (gvkey_iid, as the broad panel) and month."""
     end = check_end(end)
     cols = ["gvkey", "iid", "datadate", "prccd", "cshtrd"]
-    parts = []
-    for c in pd.read_csv(DAILY, usecols=cols, chunksize=2_000_000, dtype={"gvkey": str, "iid": str},
-                         parse_dates=["datadate"]):
-        parts.append(c[c.datadate <= end])
-    d = pd.concat(parts).sort_values(["gvkey", "iid", "datadate"])
-    d["dv"] = d.prccd * d.cshtrd
-    d["Date"] = d.datadate + pd.offsets.MonthEnd(0)
-    d["SecID"] = d.gvkey.astype(int).astype(str) + "_" + d.iid
-    g = d.groupby(["SecID", "Date"])
-    out = pd.DataFrame({"vol_sum": g.cshtrd.sum(min_count=1), "vol_last": g.cshtrd.last(),
-                        "dv_mean": g.dv.mean(), "dv_sum": g.dv.sum(min_count=1),
-                        "prc_last": g.prccd.last()}).reset_index()
+    parts = []  # aggregated per chunk to keep memory small; a month split across chunks is merged below
+    for c in pd.read_csv(DAILY, usecols=cols, chunksize=1_000_000, dtype={"gvkey": str, "iid": str,
+                         "prccd": "float64", "cshtrd": "float64"}, parse_dates=["datadate"]):
+        c = c[c.datadate <= end]
+        if c.empty:
+            continue
+        c["dv"] = c.prccd * c.cshtrd
+        c["SecID"] = c.gvkey.str.lstrip("0") + "_" + c.iid
+        c["Date"] = c.datadate + pd.offsets.MonthEnd(0)
+        c = c.sort_values("datadate")
+        g = c.groupby(["SecID", "Date"])
+        parts.append(pd.DataFrame({"vol_sum": g.cshtrd.sum(min_count=1), "dv_sum": g.dv.sum(min_count=1),
+                                   "dv_n": g.dv.count(), "last_day": g.datadate.max(),
+                                   "vol_last": g.cshtrd.last(), "prc_last": g.prccd.last()}))
+    a = pd.concat(parts).reset_index().sort_values("last_day")
+    g = a.groupby(["SecID", "Date"])
+    out = pd.DataFrame({"vol_sum": g.vol_sum.sum(min_count=1), "dv_sum": g.dv_sum.sum(min_count=1),
+                        "dv_n": g.dv_n.sum(), "vol_last": g.vol_last.last(), "prc_last": g.prc_last.last()})
+    out["dv_mean"] = out.dv_sum / out.dv_n.where(out.dv_n > 0)
+    out = out.drop(columns="dv_n").reset_index()
     assert_dev(out.Date, "daily volume")
     return out
 
