@@ -99,6 +99,37 @@ spurious 1,400%/month turnover figure, the Corwin-Schultz liquidity-ordering inv
 one-month target leak in the walk-forward of `code/backtest.py`. The research corrections are
 logged in REPORT_FINAL.md section 12.
 
+## Interactive notebooks
+
+Three marimo notebooks in [`notebooks/interactive/`](notebooks/interactive/README.md). With them
+you can change how the factors are built, the cost assumptions and the sample split, and see
+what moves. They read development-period data only.
+
+- `01_factor_construction.py`: momentum, size and turnover sorts on a small universe, double
+  sorts, a specification surface, and how concentrated the weights get.
+- `02_costs_constraints_tradeoffs.py`: spreads and borrow fees applied to six development
+  books, brushing over the composite variants of the specification grid, and how high the bar rises
+  with the number of tests.
+- `03_robustness_regimes.py`: sub-periods, rolling Sharpe and market states inside the
+  development window. It also shows the residual momentum hold-out result, read-only.
+
+How the hold-out is protected:
+
+- Every notebook loads data through `notebooks/interactive/devdata.py`. It takes the hold-out
+  start from `code/holdout.py` and raises an error for any date on or after it.
+- It refuses the A3-cost, A2 and news hold-out files. The A3-cost hold-out has not been run,
+  and nothing in these notebooks reads it or tunes against it.
+- Residual momentum has already used its hold-out. Its result is shown once, labelled
+  confirmatory and spent, and it cannot support new claims.
+- `tests/test_interactive_holdout.py` checks the guard without data.
+
+Every section is labelled exploratory, confirmatory or display-only. Anything the notebooks
+find is a hypothesis for a pre-registered test, not a result.
+
+![Specification surface](docs/interactive/01_spec_surface.png)
+
+![Cost sweep on development books](docs/interactive/02_cost_sweep.png)
+
 ## How to run
 
 ```bash
