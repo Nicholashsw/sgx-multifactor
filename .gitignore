@@ -14,6 +14,7 @@ fred_data/
 outputs/
 *.parquet
 sim/
+results/resmom/holdout_diagnostic_names.md
 
 # SQL store (sql/): local config, database files and vendor-derived exports
 sql/sources.toml
