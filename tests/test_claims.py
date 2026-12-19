@@ -293,7 +293,9 @@ add(R, "What didn't work row 9", "@| Residual momentum", "results/resmom/compari
      ("0.8", "min development net_diff_nw_t", lambda: float(RMC("comparison_dev.csv")[0].net_diff_nw_t.min())),
      ("1.1", "max development net_diff_nw_t", lambda: float(RMC("comparison_dev.csv")[0].net_diff_nw_t.max())),
      ("10", "hold-out short-leg median names (holdout_diagnostic.md)",
-      lambda: grep("results/resmom/holdout_diagnostic.md", r"short median (\d+)"), 0.5)])
+      lambda: grep("results/resmom/holdout_diagnostic.md", r"short median (\d+)"), 0.5),
+     ("14", "hold-out residual momentum short-leg median names, equal weight (holdout_diagnostic.md)",
+      lambda: grep("results/resmom/holdout_diagnostic.md", r"\| equal \| \d+ \| \d+ \| (\d+) \|"), 0.5)])
 add(R, "Errors paragraph", "a GARCH look-ahead that inflated Sharpe from", "REPORT_FINAL.md section 12 item 3",
     [("0.73", "REPORT_FINAL text: Sharpe before", lambda: rf(r"inflated Sharpe (0\.73) to 1\.05")),
      ("1.05", "REPORT_FINAL text: Sharpe after", lambda: rf(r"inflated Sharpe 0\.73 to (1\.05)"))])

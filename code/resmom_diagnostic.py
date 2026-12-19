@@ -7,6 +7,7 @@ Equal weight: the 5 best and 5 worst months by net return, each leg's return, an
 them, in aggregate. All three schemes: net Sharpe with and without 2020-03 to 2020-12.
 The names that contributed most go to holdout_diagnostic_names.md, which is gitignored:
 single-stock returns are licensed vendor data and are not published.
+Leg sizes are also counted for the residual momentum book, in each scheme, the same way.
 
 Run: python code/resmom_diagnostic.py    writes results/resmom/holdout_diagnostic.md and
                                          results/resmom/holdout_diagnostic_names.md (local)
@@ -23,11 +24,11 @@ from weights import SCHEMES
 EXCLUDE = (pd.Timestamp("2020-03-01"), pd.Timestamp("2020-12-31"))
 
 
-def legs(forms, scheme):
+def legs(forms, scheme, signal="MOM_12_1"):
     """Per holding month: each name's leg, weight, return and contribution to the long-short."""
     rows = []
     for d, (e, w, _) in forms.items():
-        e = e.sort_values("MOM_12_1", ascending=False)
+        e = e.sort_values(signal, ascending=False)
         k = max(5, len(e) // 10)
         lo, sh = e.head(k), e.tail(k)
         sh = sh[sh.avail_l.fillna(0) > 0]
@@ -99,6 +100,22 @@ def main():
              f"{n.short.median():.0f}, minimum {n.short.min():.0f}, at most 6 names in {(n.short <= 6).sum()} "
              f"of {len(n)} months. The borrow screen keeps the short leg small, so one short can move "
              "a month by several points.", ""]
+
+    rows += ["## Leg sizes, residual momentum book", "",
+             "Counted as above (names with a return in each leg, hold-out months the book trades).", "",
+             "| weights | months | long median | short median | short min | short max | months with short <= 6 |",
+             "|---|---|---|---|---|---|---|"]
+    for s in SCHEMES:
+        cr = legs(forms, s, "RESMOM")
+        cr = cr[cr.Date >= holdout.START]
+        br = holdout.reported(rc.book(forms, "RESMOM", s), True)
+        lrr = cr.groupby(["Date", "leg"]).apply(lambda g: (g.w * g.ret).sum()).unstack()
+        assert ((lrr["long"] - lrr["short"]).reindex(br.index) - br.gross).abs().max() < 1e-12
+        m = cr.groupby(["Date", "leg"]).size().unstack()
+        assert len(m) == len(br), "rebuilt legs do not match book()"
+        rows.append(f"| {s} | {len(m)} | {m.long.median():.0f} | {m.short.median():.0f} | {m.short.min():.0f} | "
+                    f"{m.short.max():.0f} | {(m.short <= 6).sum()} |")
+    rows.append("")
     path = rc.OUT / "holdout_diagnostic.md"
     path.write_text("\n".join(out + rows))
     # per-name detail stays local (gitignored): vendor returns for single stocks are not published
