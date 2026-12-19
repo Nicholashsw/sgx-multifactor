@@ -277,6 +277,25 @@ add(R, "What didn't work row 7", "8 failed to add", "REPORT_FINAL.md section 9.5
     [("8", "overlays failed: REPORT_FINAL says 'eight failed'", lambda: float(len(report_overlays())) if "eight failed to add" in report_final() else -1.0, 0.5)])
 add(R, "What didn't work row 8", "(combo 0.460 < TSMOM 0.543)", None,
     [("0.460", "TSMOM combination Sharpe", None), ("0.543", "TSMOM Sharpe", None)], UNV_README)
+RM = ROOT / "results" / "resmom"
+
+
+def RMC(f):
+    d = csv(RM / f)
+    return d[d.signal == "residual_momentum"].set_index("weights"), d[d.signal == "momentum_12_1"].set_index("weights")
+
+
+add(R, "What didn't work row 9", "@| Residual momentum", "results/resmom/comparison_dev.csv, comparison_final.csv",
+    [("3", "weighting schemes where residual momentum leads before 2020",
+      lambda: float((RMC("comparison_dev.csv")[0].net_sharpe > RMC("comparison_dev.csv")[1].net_sharpe).sum()), 0.5),
+     ("0", "weighting schemes where it leads from 2020",
+      lambda: float((RMC("comparison_final.csv")[0].net_sharpe > RMC("comparison_final.csv")[1].net_sharpe).sum()), 0.5),
+     ("0.8", "min development net_diff_nw_t", lambda: float(RMC("comparison_dev.csv")[0].net_diff_nw_t.min())),
+     ("1.1", "max development net_diff_nw_t", lambda: float(RMC("comparison_dev.csv")[0].net_diff_nw_t.max())),
+     ("10", "hold-out short-leg median names (holdout_diagnostic.md)",
+      lambda: grep("results/resmom/holdout_diagnostic.md", r"short median (\d+)"), 0.5),
+     ("14", "hold-out residual momentum short-leg median names, equal weight (holdout_diagnostic.md)",
+      lambda: grep("results/resmom/holdout_diagnostic.md", r"\| equal \| \d+ \| \d+ \| (\d+) \|"), 0.5)])
 add(R, "Errors paragraph", "a GARCH look-ahead that inflated Sharpe from", "REPORT_FINAL.md section 12 item 3",
     [("0.73", "REPORT_FINAL text: Sharpe before", lambda: rf(r"inflated Sharpe (0\.73) to 1\.05")),
      ("1.05", "REPORT_FINAL text: Sharpe after", lambda: rf(r"inflated Sharpe 0\.73 to (1\.05)"))])

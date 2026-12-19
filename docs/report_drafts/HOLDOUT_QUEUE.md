@@ -15,7 +15,18 @@ Written 19 Nov 2026; updated the same day for A3-cost. Nothing listed here was r
 | Cen A2 | 2020-01 to 2026-06 | Done once, 18 Nov 2026. Do not rerun. | `python code/cen/extend.py --sample holdout` and `python code/cen/robust_costs.py --sample holdout` | ran on 30cfe3c (code at 364b857); results in 49b6542 |
 | Cen A3 | none | **Withdrawn** before any run (`PREREG.md`, row "A3 withdrawn"). No code exists. | none | none |
 | Cen A3-cost | 2020-01 to 2026-06 | **Ready, not run.** Development written up in `A3_RESULTS.md`. Not a clean test: 2020+ was already seen for these signals in A2. | `python code/cen/timing.py --sample holdout` | code at ada4023 (`timing.py`, with `extend.py` and `costs.py` unchanged since 364b857) |
+| Residual momentum (`results/resmom/PREREG.md`) | 2020-01 to 2026-06 | Done once, 19 Nov 2026. Do not rerun. | `python code/resmom_compare.py --final` | results in 9e86f96 |
 | Kalman (`results/kalman/PREREG.md`) | 2019-12-01 onward | Done once (logged 19 Oct 2026 in `STRATEGY_FREEZE.md`: H1 and H2 not supported). Do not rerun. | see `results/kalman/PREREG.md` | earlier history |
+
+## Studies that used the 2020 to 2026 hold-out
+
+Three, each run once:
+
+1. Announcement text (`results/news_text/`), 17 Nov 2026: no test clears its bar.
+2. Technical indicators (`results/cen_replication/`, the A2 tests), 18 Nov 2026: 0 of 18 net tests pass; no finding under the development rule.
+3. Residual momentum (`results/resmom/`), 19 Nov 2026: beats plain momentum in 0 of 3 weighting schemes.
+
+The Kalman study used its own hold-out from 2019-12-01. A3-cost would be a fourth use of the same period; it is queued, not run.
 
 ## A3
 

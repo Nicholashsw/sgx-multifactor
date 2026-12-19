@@ -51,7 +51,7 @@ licences and reproduction routes. Universes:
 
 ## Main result
 
-Singapore has real, correctly signed, replicable cross-sectional return structure, and the result
+Singapore has real, correctly signed, reproducible cross-sectional return structure, and the result
 does not hinge on the factor weights:
 
 | Result | Number | Universe |
@@ -83,6 +83,7 @@ multiple-testing control.
 | Reference paper's Table I | does not reproduce: 0 of 9 factors survive Bonferroni (best 2.767 vs 2.77) | PIT STI |
 | Overlays (Barra, HMM, GBM, statistical jump model, IBES revisions, jump-aware sizing, GARCH targeting, Markov switching) | 8 tested, 8 failed to add risk-adjusted return. The last five have executed evidence; the Barra, HMM and GBM rows come from early sessions whose outputs are not kept, so they cannot be checked in detail (ledger E20, E21) | STI-core |
 | TSMOM combination with fundamentals | reverses under borrow constraints (combo 0.460 < TSMOM 0.543) | liquid100 |
+| Residual momentum (12-1 momentum on returns with three PCA factors removed) against plain 12-1 momentum | Before 2020 it had the higher net Sharpe in all 3 weighting schemes, never significantly (t 0.8 to 1.1). From 2020 to 2026 it beat plain momentum in 0 of 3. The borrow screen keeps short legs small: after 2020 the median short leg was 14 names for residual momentum and 10 for plain momentum | Broad point-in-time index list, 2003 to 2026 |
 
 ![Cost waterfall: gross alpha to fully costed](figures/cost_waterfall_definitive.png)
 
